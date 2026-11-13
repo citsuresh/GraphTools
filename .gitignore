@@ -75,3 +75,6 @@ nunit-*.xml
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Written by scripts\agent\Build-Toolkit.ps1 after a successful build
+.built-version
