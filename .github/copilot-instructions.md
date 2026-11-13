@@ -74,7 +74,6 @@
   from the repository root, unless the user specifies another output location.
   This refreshes the timestamp-free `GraphTools-win-x64` bundle and verifies both tools.
 - Do not commit or push automatically — wait for explicit user confirmation first.
-- For the GraphTools project (repo at C:\MyFiles\Git\GraphTools, remote https://github.com/citsuresh/GraphTools), git commits/pushes should use email citsuresh@rediffmail.com.
 
 ## Response Guidelines
 - Keep replies concise and minimal by default
