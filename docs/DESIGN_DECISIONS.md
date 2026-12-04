@@ -63,3 +63,11 @@ or rewrite prior entries; if a decision is reversed, add a new entry referencing
   the machine/user-wide `DOTNET_ROOT` environment variable (rejected — Visual Studio Insiders
   sets it deliberately for its own embedded tooling; changing it globally risked breaking that
   unrelated behavior. A per-invocation wrapper is more targeted).
+
+## 2026-12-04: MSBuild registration survives an SDK newer than the runtime (version 2)
+
+- **Problem (seen on a second machine):** Builder and Query threw `No instances of MSBuild could be detected` from `MSBuildLocator.RegisterDefaults()`. That machine had Visual Studio 2026 Insiders and only .NET SDK 11.0.100, while GraphTools targets net8.0 and ran on runtime 8.0.34.
+- **Cause (confirmed by running the same build on runtime 11):** in the .NET Core build of Microsoft.Build.Locator 1.11.2 only .NET SDKs are discovered (Visual Studio setup discovery exists only in the .NET Framework build), and an SDK whose major or minor version is above the running runtime is skipped. Only SDK 11 existed, so nothing was left. The first machine works because it also has an older SDK (5.0.416).
+- **Fix:** (1) `RollForward=LatestMajor` in the two executables, so the Builder runs on the newest installed runtime and a newer-only SDK is accepted; the target stays net8.0, so net8 remains the minimum. (2) `GraphTools.Core/MSBuildRegistration.cs`, one helper for both programs: `RegisterDefaults()`, else the highest instance Locator lists, else `vswhere -prerelease` and `RegisterMSBuildPath`; the route used is printed on stderr. The vswhere route loads Visual Studio's .NET Framework MSBuild into a .NET process (worked once, with BuildHost warnings), so it is last.
+- **Alternatives:** retarget to net10 or net11 (rejected: needs that runtime on every machine, see the 2026-11 net8 decision); set `DOTNET_ROLL_FORWARD` in a wrapper (rejected: easy to lose; the setting belongs in the runtimeconfig).
+- **Not verified here:** the roll-forward setting alone on the failing machine, and a machine with only .NET 8.

@@ -2,7 +2,7 @@
 using GraphTools.Core;
 using Microsoft.Build.Locator;
 
-MSBuildLocator.RegisterDefaults();
+MSBuildRegistration.Register();
 
 return Run(args);
 

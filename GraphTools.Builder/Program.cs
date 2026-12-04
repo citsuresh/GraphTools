@@ -3,7 +3,7 @@ using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
 using System.Diagnostics;
 
-MSBuildLocator.RegisterDefaults();
+MSBuildRegistration.Register();
 
 return await RunAsync(args);
 
