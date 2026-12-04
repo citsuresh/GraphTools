@@ -37,5 +37,8 @@ if (-not (Test-Path -LiteralPath $exePath)) {
 # shared runtime instead of whatever a host IDE/tool pinned it to.
 Remove-Item -Path Env:\DOTNET_ROOT -ErrorAction SilentlyContinue
 
+# The tools write notes to stderr (for example which MSBuild was registered). Under 'Stop', Windows PowerShell 5.1 turns a redirected
+# native stderr line into a terminating error, so the program runs under 'Continue'; callers judge it by the exit code.
+$ErrorActionPreference = 'Continue'
 & $exePath @Args
 exit $LASTEXITCODE

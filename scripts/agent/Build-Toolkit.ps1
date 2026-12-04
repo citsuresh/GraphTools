@@ -70,6 +70,10 @@ foreach ($tool in 'Builder', 'Query') {
 if (-not $SkipSmokeCheck) {
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('graphtools-smoke-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $tmp | Out-Null
+    # The tools may write notes to stderr (for example which MSBuild was registered). On Windows PowerShell 5.1 a redirected native
+    # stderr line becomes a terminating error under 'Stop', so the smoke check runs with 'Continue' and judges only exit codes and output.
+    $savedPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
         $graph = Join-Path $tmp 'full-graph.json'
         & $wrapper -Tool Builder -- --solution $solution --output $graph --mode full *> (Join-Path $tmp 'builder.log')
@@ -83,8 +87,10 @@ if (-not $SkipSmokeCheck) {
         Remove-Item -LiteralPath $tmp -Recurse -Force
     }
     catch {
+        $ErrorActionPreference = $savedPreference
         Fail "Smoke check threw: $($_.Exception.Message). Files kept in $tmp"
     }
+    $ErrorActionPreference = $savedPreference
 }
 
 $json = "{`r`n  `"toolkit`": `"GraphTools`",`r`n  `"version`": $version,`r`n  `"commit`": `"$commit`",`r`n  `"builtUtc`": `"$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))`"`r`n}`r`n"
