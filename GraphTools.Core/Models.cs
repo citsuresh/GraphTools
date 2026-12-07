@@ -9,6 +9,7 @@ public class GraphNode
     public string Name { get; set; } = "";
     public string? ContainingType { get; set; }
     public string Project { get; set; } = "";
+    public List<string> Projects { get; set; } = new();
     public string FilePath { get; set; } = "";
     public int StartLine { get; set; }
     public int EndLine { get; set; }

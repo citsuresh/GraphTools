@@ -3,24 +3,27 @@
 > This file is overwritten (not appended) at the end of each working session.
 
 ## Current Focus
-- 2026-11-06: Changed the default publish root to `C:\Shared` in the repository
-  script and persistent publish instruction. OutputRoot overrides remain supported.
-- Published and verified `C:\Shared\GraphTools-win-x64` (approximately 192 MB):
-  self-contained Windows x64 Release Builder/Query, viewer, README, and usage notes.
-- Builder smoke check: 99 nodes, 299 edges. Query: 81 Core symbols.
-  Temporary verification graphs were removed.
-- The prior bundle under Downloads\Shared was left untouched.
+- 2026-12-07: Fixed duplicate node IDs from shared/linked source compilations.
+  Full/incremental builds emit one node per unchanged ID, retaining all owning projects;
+  Query/diff accept legacy duplicates. Project listings and the viewer match every owner.
+- Verification: solution build succeeded; linked-source CLI runner passed 199 assertions
+  (full, legacy/mixed query, diff, unchanged/changed incremental, fresh-full equivalence).
+  Viewer JavaScript syntax and ownership behavior checks passed.
+- Reported VsCopilotChatVoice graph verified read-only: shared method callers/callees
+  returned 1/2 edges, and the shared class appeared once in each of its four owners.
+- No staging, commits, pushes or publishing. Temporary regression files removed;
+  external source files and graph were not modified.
 
 ## Open Tasks / Bugs
 - Destination-machine verification remains outstanding. Both tools initialize
   MSBuildLocator and need a compatible installed .NET SDK; Builder also needs the
   analyzed solution's targeting packs/workloads and restored dependencies.
 - Existing build warning: Workspace.WorkspaceFailed is obsolete (CS0618).
-- If the previously observed GitHub account-selection prompt recurs, investigate
-  Windows/Git Credential Manager credentials; origin already embeds the username.
 
 ## Recently Changed Files
-- `scripts\agent\Publish-GraphTools.ps1` (default root and help text).
-- `.github\copilot-instructions.md` (publish destination).
-- `docs/PROJECT_STATE.md` (this session snapshot).
-- External bundle published to C:\Shared; no commits or pushes this session.
+- `GraphTools.Core\Models.cs`, `GraphNormalizer.cs`: additive owners and normalization.
+- Builder/Query `Program.cs`: normalization, all-owner listings, ownership-aware diff.
+- `docs\graph-viewer.html`: shared ownership in counts, filtering and presentation.
+- `scripts\Test-SharedSources.ps1`, `tests\fixtures\LinkedSources\*`: regression runner/fixture.
+- `README.md`, `docs\CODE_SUMMARY.md`, `DESIGN_DECISIONS.md`, `KEY_FLOWS.md`,
+  `PROJECT_STATE.md`: schema, testing, design and session documentation.

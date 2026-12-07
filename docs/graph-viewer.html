@@ -317,6 +317,10 @@ function clearStage() {
   document.getElementById('panel').style.display = 'none';
 }
 
+function owningProjects(node) {
+  return Array.from(new Set([...(node.projects || []), node.project].filter(Boolean)));
+}
+
 // ---- Level 0: project-to-project dependency graph ----
 function renderProjectsView() {
   view = { level: 'projects', project: null };
@@ -329,8 +333,10 @@ function renderProjectsView() {
   const filesByProject = new Map();
   fullGraph.nodes.forEach(n => {
     if (!n.filePath) return;
-    if (!filesByProject.has(n.project)) filesByProject.set(n.project, new Set());
-    filesByProject.get(n.project).add(n.filePath);
+    owningProjects(n).forEach(project => {
+      if (!filesByProject.has(project)) filesByProject.set(project, new Set());
+      filesByProject.get(project).add(n.filePath);
+    });
   });
 
   const nodes = deps.projects.map(p => ({
@@ -373,7 +379,7 @@ function renderProjectTypesView(projectName) {
     return n.containingType || null;
   }
 
-  const typeNodes = fullGraph.nodes.filter(n => typeKinds.has(n.kind) && n.project === projectName);
+  const typeNodes = fullGraph.nodes.filter(n => typeKinds.has(n.kind) && owningProjects(n).includes(projectName));
   renderLegend([projectName]);
 
   const edgeMap = new Map();
@@ -382,7 +388,7 @@ function renderProjectTypesView(projectName) {
     const st = owningType(e.sourceId), tt = owningType(e.targetId);
     if (!st || !tt || st === tt) return;
     const sN = nodeById.get(st), tN = nodeById.get(tt);
-    if (sN.project !== projectName && tN.project !== projectName) return;
+    if (!owningProjects(sN).includes(projectName) && !owningProjects(tN).includes(projectName)) return;
     const key = st + '|' + tt;
     if (!edgeMap.has(key)) edgeMap.set(key, { count: 0, types: new Set() });
     const rec = edgeMap.get(key);
@@ -397,7 +403,8 @@ function renderProjectTypesView(projectName) {
   });
 
   const nodes = Array.from(nodeSet.values()).map(n => ({
-    id: n.id, name: n.name, project: n.project, kind: n.kind,
+    id: n.id, name: n.name, projects: owningProjects(n),
+    project: owningProjects(n).includes(projectName) ? projectName : n.project, kind: n.kind,
     isAbstract: !!n.isAbstract, isStatic: !!n.isStatic, isSealed: !!n.isSealed,
     sizeMetric: fullGraph.nodes.filter(m => m.containingType === n.id).length
   }));
@@ -425,7 +432,7 @@ function showMemberPanel(typeId) {
   panel.style.display = 'block';
   panel.innerHTML = `
     <div style="font-weight:600; font-size:14px; margin-bottom:2px;">${node ? node.name : typeId}</div>
-    <div style="color:var(--text-secondary); margin-bottom:10px;">${node ? node.project.replace(/^.*?\./,'') : ''} &middot; ${node ? node.kind : ''}</div>
+    <div style="color:var(--text-secondary); margin-bottom:10px;">${node ? owningProjects(node).map(p => p.replace(/^.*?\./,'')).join(', ') : ''} &middot; ${node ? node.kind : ''}</div>
     <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">${members.length} member(s) &middot; + public &middot; - private &middot; # protected &middot; ~ internal</div>
     ${members.map(m => `<div class="member-row">
       <span class="access-symbol" title="${m.accessibility || 'unknown'}">${accessSymbol(m.accessibility)}</span>
@@ -589,7 +596,7 @@ function runForceGraph(nodes, links, onClick, tooltipFn, highlightProject) {
     const hint = tooltipFn(d).split('\n')[1] || '';
     const mods = [d.isAbstract ? 'abstract' : null, d.isSealed ? 'sealed' : null, d.isStatic ? 'static' : null].filter(Boolean);
     tooltip.innerHTML = `
-      <div class="tt-project" style="color:${colorFor(d.project)}">${d.project}</div>
+      <div class="tt-project" style="color:${colorFor(d.project)}">${owningProjects(d).join(', ')}</div>
       <div class="tt-name">${d.name}${d.kind ? ' <span class="tt-kind">&middot; ' + d.kind + '</span>' : ''}</div>
       ${mods.length ? `<div class="tt-kind">${mods.join(', ')}</div>` : ''}
       ${typeof d.sizeMetric === 'number' ? `<div class="tt-kind">${d.sizeMetric} ${d.kind ? 'member' : 'file'}${d.sizeMetric===1?'':'s'}</div>` : ''}

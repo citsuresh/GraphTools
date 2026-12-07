@@ -68,6 +68,7 @@ static async Task RunFullAsync(BuilderOptions options)
         graph.Edges.AddRange(edges);
     }
 
+    GraphNormalizer.Normalize(graph);
     Console.WriteLine("Writing output...");
     JsonHelper.WriteToFile(options.Output!, graph);
 
@@ -154,6 +155,7 @@ static async Task RunIncrementalAsync(BuilderOptions options)
         CommitSha = commitSha,
     };
 
+    GraphNormalizer.Normalize(mergedGraph);
     Console.WriteLine("Writing output...");
     JsonHelper.WriteToFile(options.Output!, mergedGraph);
 
@@ -170,6 +172,8 @@ static void RunDiff(BuilderOptions options)
     Console.WriteLine("Loading graphs...");
     var oldGraph = JsonHelper.ReadFromFile<FullGraph>(options.DiffOld!);
     var newGraph = JsonHelper.ReadFromFile<FullGraph>(options.DiffNew!);
+    GraphNormalizer.Normalize(oldGraph);
+    GraphNormalizer.Normalize(newGraph);
 
     var oldNodesById = oldGraph.Nodes.ToDictionary(n => n.Id);
     var newNodesById = newGraph.Nodes.ToDictionary(n => n.Id);
@@ -206,12 +210,12 @@ static void RunDiff(BuilderOptions options)
     var oldEdgeKeys = oldGraph.Edges.Select(EdgeKeyString).ToHashSet();
     var newEdgeKeys = newGraph.Edges.Select(EdgeKeyString).ToHashSet();
 
-    foreach (var edge in newGraph.Edges.Where(e => !oldEdgeKeys.Contains(EdgeKeyString(e))))
+    foreach (var edge in newGraph.Edges.DistinctBy(EdgeKeyString).Where(e => !oldEdgeKeys.Contains(EdgeKeyString(e))))
     {
         report.AddedEdges.Add(new EdgeKey { Type = edge.Type, SourceId = edge.SourceId, TargetId = edge.TargetId });
     }
 
-    foreach (var edge in oldGraph.Edges.Where(e => !newEdgeKeys.Contains(EdgeKeyString(e))))
+    foreach (var edge in oldGraph.Edges.DistinctBy(EdgeKeyString).Where(e => !newEdgeKeys.Contains(EdgeKeyString(e))))
     {
         report.RemovedEdges.Add(new EdgeKey { Type = edge.Type, SourceId = edge.SourceId, TargetId = edge.TargetId });
     }
@@ -224,6 +228,11 @@ static void RunDiff(BuilderOptions options)
 static string? DetectChange(GraphNode oldNode, GraphNode newNode)
 {
     var changes = new List<string>();
+
+    if (!oldNode.Projects.ToHashSet(StringComparer.Ordinal).SetEquals(newNode.Projects))
+    {
+        changes.Add("projects changed");
+    }
 
     if (!string.Equals(oldNode.FilePath, newNode.FilePath, StringComparison.OrdinalIgnoreCase))
     {

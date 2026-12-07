@@ -78,3 +78,20 @@ or rewrite prior entries; if a decision is reversed, add a new entry referencing
 - **Cause:** `Build-Toolkit.ps1` and `tools/Invoke-GraphTools.ps1` run with `$ErrorActionPreference = 'Stop'`. On Windows PowerShell 5.1 a native program's stderr line, once redirected (`2>&1`), becomes a terminating error under 'Stop'. Both scripts needed the fix: the smoke check alone still failed because the wrapper's own 'Stop' applied where the program runs.
 - **Fix:** the smoke check and the wrapper run the native program under 'Continue' and judge by exit code and output only. The stderr note stays: it says which MSBuild route was used. Reproduced and fixed with the installer's own script (BUILD: Failed, then BUILD: OK, version 3 and the marker written).
 - **Lesson:** the first release was only smoke-run through the .exe files, never through the installer's build script. A change to a tool's output streams needs one run of `Build-Toolkit.ps1` before release.
+
+## 2026-12-07 - Shared symbols retain stable IDs and all project owners
+- **Decision**: Normalize graph nodes by ordinal ID, retaining the first declaration's
+  scalar fields and legacy `project`, and union all owners into a sorted `projects` list.
+  Keep schema version 1.0 (an additive field), node IDs, CLI flags and output names unchanged.
+  Normalize full/incremental output and Query/diff inputs through one Core helper, so older
+  duplicate-ID graphs remain usable. Project listings and the viewer match every owner.
+- **Rationale**: Linked C# source files are compiled into multiple projects and previously
+  produced duplicate IDs, crashing dictionary lookups. All owners must survive merging;
+  diffs compare ownership as a set and report `projects changed` when it changes.
+- **Edges**: Deduplicate by type/source/target/file/line to preserve distinct reference
+  locations. Diff still reports relationships by type/source/target, once per relationship.
+- **Alternatives rejected**: Project-qualified IDs break existing skill query templates;
+  keeping only the first node without merging ownership hides shared symbols from projects.
+- **Validation**: A two-project linked-source fixture and PowerShell CLI regression runner
+  exercise full, legacy/mixed query, diff, and unchanged/changed incremental paths without
+  introducing a test framework or additional package dependencies.

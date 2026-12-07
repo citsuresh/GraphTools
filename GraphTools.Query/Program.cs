@@ -19,6 +19,7 @@ static int Run(string[] args)
         }
 
         var graph = JsonHelper.ReadFromFile<FullGraph>(options.GraphPath);
+        GraphNormalizer.Normalize(graph);
 
         if (options.ListSymbols)
         {
@@ -112,7 +113,7 @@ static int RunListSymbols(FullGraph graph, QueryOptions options)
     var query = graph.Nodes.AsEnumerable();
     if (!string.IsNullOrEmpty(options.Project))
     {
-        query = query.Where(n => n.Project == options.Project);
+        query = query.Where(n => n.Project == options.Project || n.Projects.Contains(options.Project));
     }
 
     var results = query.Select(n => new { n.Id, n.Kind, n.Name }).ToList();

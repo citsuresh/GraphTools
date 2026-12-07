@@ -53,12 +53,26 @@ directly, so there's nothing to maintain beyond the source itself.
 ## Building
 
 ```
-dotnet build GraphTools.sln
+dotnet build GraphTools.slnx
 ```
 
 Produces:
 - `GraphTools.Builder\bin\Debug\net8.0\GraphTools.Builder.exe`
 - `GraphTools.Query\bin\Debug\net8.0\GraphTools.Query.exe`
+
+### Linked-source regression tests
+
+After building, run from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Test-SharedSources.ps1
+```
+
+The runner builds a temporary
+two-project fixture sharing a linked C# source file and verifies full/incremental builds,
+legacy duplicate-ID graphs, diffs, callers/callees, and symbol listings for every owner.
+It requires an SDK supporting the repository's `.slnx` solutions and cleans up its temporary
+files. No additional test packages are needed.
 
 ## Usage
 
@@ -102,6 +116,10 @@ GraphTools.Query.exe --graph "<path>" --list-symbols --project "<project name>"
 ```
 
 `--list-symbols` is useful for discovering a symbol's exact ID when you don't already know it.
+`--project` matches any owning project of a shared symbol, not just its legacy primary
+`project` field. Shared symbols are listed once per ID, including when reading older graphs
+with duplicate nodes. Queries normalize legacy duplicate nodes and edges in memory; the
+input file is not modified.
 All output is JSON, meant to be read by an agent or piped into further tooling — never load
 `full-graph.json` wholesale into an LLM's context; always query a specific symbol instead.
 
@@ -144,7 +162,7 @@ Features:
   "generatedAt": "ISO timestamp",
   "solutionPath": "...",
   "mode": "full | incremental",
-  "nodes": [ { "id", "kind", "name", "containingType", "project", "filePath",
+  "nodes": [ { "id", "kind", "name", "containingType", "project", "projects", "filePath",
                "startLine", "endLine", "accessibility", "isStatic", "isAbstract" } ],
   "edges": [ { "type", "sourceId", "targetId", "filePath", "line" } ]
 }
@@ -162,6 +180,16 @@ Features:
     the one case C# allows overloading by return type alone.
   - `ref`/`out`/`in` parameter modifiers are included in the parameter type string.
   - Partial class declarations are merged into a single node.
+- **One node per ID across projects**: shared/linked symbols retain their unchanged IDs.
+  `projects` contains all distinct owning project names in ordinal sorted order, including
+  the primary `project`. The first extracted declaration supplies the existing scalar
+  fields and primary `project` for compatibility with older readers; project-specific
+  declaration differences are not represented separately.
+- **Edges are unique by `(type, sourceId, targetId, filePath, line)`**. Identical edges from
+  linked compilations are merged, but references at different locations remain distinct.
+- Full and incremental builds normalize output, including incremental runs with no changed
+  files. Diff accepts older duplicate-ID graphs, compares ownership as a set (`projects
+  changed`), and reports each added/removed relationship once by type/source/target.
 
 `project-dependencies.json` is a small, flat list of projects and their project references —
 always safe to load in full, unlike `full-graph.json`.
